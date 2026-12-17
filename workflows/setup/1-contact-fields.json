@@ -1,0 +1,139 @@
+{
+  "name": "Crewlane: HubSpot field setup (TEST, one-time)",
+  "nodes": [
+    {
+      "id": "7a2d3b20-2c3d-4e4f-9a51-1b2c3d4e5f01",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7a2d3b20-2c3d-4e4f-9a51-1b2c3d4e5f02",
+      "name": "Create group Ad Attribution",
+      "notes": "Why HTTP: the HubSpot node has no property-group operation.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts/groups",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"name\":\"ad_attribution_test\",\"label\":\"Ad Attribution (TEST)\",\"displayOrder\":-1}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "7a2d3b20-2c3d-4e4f-9a51-1b2c3d4e5f03",
+      "name": "Create group AI Lead Qualifier",
+      "notes": "Why HTTP: the HubSpot node has no property-group operation.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts/groups",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"name\":\"ai_lead_qualifier_test\",\"label\":\"AI Lead Qualifier (TEST)\",\"displayOrder\":-1}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "7a2d3b20-2c3d-4e4f-9a51-1b2c3d4e5f04",
+      "name": "Create contact fields",
+      "notes": "Why HTTP: the HubSpot node has no batch property create.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts/batch/create",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"inputs\": [{\"name\": \"ad_gclid\", \"label\": \"Ad gclid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_gbraid\", \"label\": \"Ad gbraid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_wbraid\", \"label\": \"Ad wbraid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_fbclid\", \"label\": \"Ad fbclid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_source\", \"label\": \"Ad utm_source\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_medium\", \"label\": \"Ad utm_medium\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_campaign\", \"label\": \"Ad utm_campaign\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_term\", \"label\": \"Ad utm_term\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_content\", \"label\": \"Ad utm_content\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_landing_page_url\", \"label\": \"Ad landing page URL\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_ga_client_id\", \"label\": \"Ad GA4 client ID\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_user_agent\", \"label\": \"Ad browser user agent\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}, {\"name\": \"ad_click_time\", \"label\": \"Ad click time\", \"groupName\": \"ad_attribution_test\", \"type\": \"datetime\", \"fieldType\": \"date\"}, {\"name\": \"ad_measurement_consent\", \"label\": \"Ad measurement consent\", \"groupName\": \"ad_attribution_test\", \"type\": \"enumeration\", \"fieldType\": \"select\", \"options\": [{\"label\": \"granted\", \"value\": \"granted\", \"displayOrder\": 0}, {\"label\": \"denied\", \"value\": \"denied\", \"displayOrder\": 1}]}, {\"name\": \"crewlane_tech_count\", \"label\": \"Number of technicians\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"enumeration\", \"fieldType\": \"select\", \"options\": [{\"label\": \"1\", \"value\": \"1\", \"displayOrder\": 0}, {\"label\": \"2-4\", \"value\": \"2-4\", \"displayOrder\": 1}, {\"label\": \"5-9\", \"value\": \"5-9\", \"displayOrder\": 2}, {\"label\": \"10-24\", \"value\": \"10-24\", \"displayOrder\": 3}, {\"label\": \"25-49\", \"value\": \"25-49\", \"displayOrder\": 4}, {\"label\": \"50-100\", \"value\": \"50-100\", \"displayOrder\": 5}, {\"label\": \"100+\", \"value\": \"100+\", \"displayOrder\": 6}]}, {\"name\": \"crewlane_current_tool\", \"label\": \"Current scheduling tool\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"crewlane_message\", \"label\": \"Demo request message\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}, {\"name\": \"ai_fit_score\", \"label\": \"AI fit score\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"number\", \"fieldType\": \"number\"}, {\"name\": \"ai_tier\", \"label\": \"AI tier\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"enumeration\", \"fieldType\": \"select\", \"options\": [{\"label\": \"A\", \"value\": \"A\", \"displayOrder\": 0}, {\"label\": \"B\", \"value\": \"B\", \"displayOrder\": 1}, {\"label\": \"C\", \"value\": \"C\", \"displayOrder\": 2}, {\"label\": \"X\", \"value\": \"X\", \"displayOrder\": 3}, {\"label\": \"Review\", \"value\": \"Review\", \"displayOrder\": 4}]}, {\"name\": \"ai_trade\", \"label\": \"AI trade\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ai_summary\", \"label\": \"AI summary\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}, {\"name\": \"ai_reasons\", \"label\": \"AI reasons\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}, {\"name\": \"ai_confidence\", \"label\": \"AI confidence\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"enumeration\", \"fieldType\": \"select\", \"options\": [{\"label\": \"low\", \"value\": \"low\", \"displayOrder\": 0}, {\"label\": \"medium\", \"value\": \"medium\", \"displayOrder\": 1}, {\"label\": \"high\", \"value\": \"high\", \"displayOrder\": 2}]}, {\"name\": \"ai_routing_reason\", \"label\": \"Routing reason\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ai_speed_to_lead_seconds\", \"label\": \"Speed to lead (seconds)\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"number\", \"fieldType\": \"number\"}, {\"name\": \"ai_qualifier_run_id\", \"label\": \"Qualifier run ID\", \"groupName\": \"ai_lead_qualifier_test\", \"type\": \"string\", \"fieldType\": \"text\"}]}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create group Ad Attribution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create group Ad Attribution": {
+      "main": [
+        [
+          {
+            "node": "Create group AI Lead Qualifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create group AI Lead Qualifier": {
+      "main": [
+        [
+          {
+            "node": "Create contact fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "executionOrder": "v1"
+  }
+}

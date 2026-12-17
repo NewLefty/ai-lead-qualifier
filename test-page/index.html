@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Crewlane Demo Request (TEST)</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#d9dee7; --bg:#f6f7fb; --card:#fff; --accent:#1f6feb; --warn:#8a5a00; --warnbg:#fff4d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  .banner { background:var(--warnbg); color:var(--warn); border:1px solid #f0d68a; border-radius:8px; padding:10px 14px; font-size:14px; margin-bottom:20px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  p.lede { color:var(--muted); margin:0 0 20px; }
+  form, .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:520px) { .row { grid-template-columns:1fr; } }
+  label { display:block; font-size:14px; font-weight:600; margin:12px 0 4px; }
+  input, select, textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  textarea { min-height:90px; }
+  .check { display:flex; gap:8px; align-items:flex-start; font-weight:400; }
+  .check input { width:auto; margin-top:4px; }
+  .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  button { margin-top:16px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:600 16px system-ui, sans-serif; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #status { margin-top:12px; font-size:14px; min-height:20px; }
+  .panel { margin-top:20px; font-size:14px; }
+  .panel h2 { font-size:16px; margin:0 0 8px; }
+  .panel a { display:block; color:var(--accent); margin:4px 0; word-break:break-all; }
+  code { background:#eef1f6; padding:1px 4px; border-radius:4px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="banner"><strong>Test build.</strong> Crewlane is a made-up company. Use fake details only. Leads go to a HubSpot developer test account through n8n.</div>
+  <h1>Book a Crewlane demo</h1>
+  <p class="lede">Scheduling and dispatch for home service teams.</p>
+
+  <form id="lead">
+    <div class="row">
+      <div><label for="first_name">First name</label><input id="first_name" name="first_name" required></div>
+      <div><label for="last_name">Last name</label><input id="last_name" name="last_name" required></div>
+    </div>
+    <div class="row">
+      <div><label for="email">Work email</label><input id="email" name="email" type="email" required></div>
+      <div><label for="phone">Phone</label><input id="phone" name="phone" type="tel" placeholder="+1 503 555 0101"></div>
+    </div>
+    <div class="row">
+      <div><label for="company">Company name</label><input id="company" name="company" required></div>
+      <div><label for="website">Website</label><input id="website" name="website" placeholder="yourcompany.com"></div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="tech_count">Number of technicians</label>
+        <select id="tech_count" name="tech_count" required>
+          <option value="">Choose one</option>
+          <option>1</option><option>2-4</option><option>5-9</option><option>10-24</option>
+          <option>25-49</option><option>50-100</option><option>100+</option>
+        </select>
+      </div>
+      <div>
+        <label for="current_tool">Current scheduling tool</label>
+        <select id="current_tool" name="current_tool">
+          <option value="">Choose one</option>
+          <option>Paper or whiteboard</option><option>Spreadsheets</option><option>Basic calendar app</option>
+          <option>Another field service tool</option><option>Not sure</option>
+        </select>
+      </div>
+    </div>
+    <label for="message">What do you want to fix first?</label>
+    <textarea id="message" name="message"></textarea>
+    <label class="check"><input type="checkbox" name="consent" value="granted"> It's OK to use my details to measure which ads brought me here.</label>
+    <div class="hp" aria-hidden="true"><label for="hp">Leave this empty</label><input id="hp" name="hp" tabindex="-1" autocomplete="off"></div>
+    <button type="submit" id="send">Request a demo</button>
+    <div id="status" role="status"></div>
+  </form>
+
+  <div class="panel">
+    <h2>Simulated ad clicks (test links)</h2>
+    <p>Each link reloads this page with made-up click IDs, the way an ad click would. Then fill in the form.</p>
+    <a href="?gclid=TEST-GCLID-0002&utm_source=google&utm_medium=cpc&utm_campaign=crewlane-demo-test">Google search ad (gclid)</a>
+    <a href="?wbraid=TEST-WBRAID-0001&utm_source=google&utm_medium=cpc&utm_campaign=crewlane-demo-test">Google ad on an iPhone (wbraid)</a>
+    <a href="?fbclid=TEST-FBCLID-0002&utm_source=facebook&utm_medium=paid_social&utm_campaign=crewlane-demo-test">Facebook ad (fbclid)</a>
+    <a href="?">No ad click</a>
+    <p>Captured on this visit: <code id="captured">none</code></p>
+  </div>
+</main>
+
+<script src="config.local.js" onerror="window.CREWLANE_CONFIG = window.CREWLANE_CONFIG || {}"></script>
+<script>
+(function () {
+  var cfg = Object.assign({ webhookUrl: "https://YOUR-N8N-HOST/webhook/crewlane-lead", webhookKey: "", gaMeasurementId: "" }, window.CREWLANE_CONFIG || {});
+  var CLICK_KEYS = ["gclid", "gbraid", "wbraid", "fbclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+  var params = new URLSearchParams(location.search);
+  var click = {};
+  CLICK_KEYS.forEach(function (k) { if (params.get(k)) click[k] = params.get(k); });
+  document.getElementById("captured").textContent = Object.keys(click).length ? JSON.stringify(click) : "none";
+
+  // Optional: a GA4 test property's measurement ID, set in config.local.js. Left blank, no Google tag loads.
+  var gaId = cfg.gaMeasurementId;
+  if (gaId) {
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(gaId);
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag("js", new Date());
+    gtag("config", gaId, { debug_mode: true });
+  }
+
+  function gaClientId() {
+    var m = document.cookie.match(/(?:^|;\s*)_ga=GA\d\.\d\.([^;]+)/);
+    return m ? m[1] : "";
+  }
+
+  var form = document.getElementById("lead");
+  var status = document.getElementById("status");
+  var button = document.getElementById("send");
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!cfg.webhookKey) { status.textContent = "Missing test key: add config.local.js (see config.example.js)."; return; }
+    var data = Object.fromEntries(new FormData(form).entries());
+    data.consent = data.consent ? "granted" : "denied";
+    Object.assign(data, click, {
+      landing_page_url: location.href,
+      user_agent: navigator.userAgent,
+      ga_client_id: gaClientId()
+    });
+    button.disabled = true;
+    status.textContent = "Sending...";
+    fetch(cfg.webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Crewlane-Key": cfg.webhookKey },
+      body: JSON.stringify(data)
+    }).then(function (r) {
+      status.textContent = r.ok ? "Thanks. Request received (test build)." : "The server refused the request (status " + r.status + ").";
+      if (r.ok && window.gtag) gtag("event", "generate_lead", { currency: "USD", value: 0, lead_source: "crewlane_test_form", debug_mode: true });
+      if (r.ok) form.reset();
+    }).catch(function () {
+      status.textContent = "Couldn't reach the server. Is the n8n workflow active?";
+    }).finally(function () { button.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

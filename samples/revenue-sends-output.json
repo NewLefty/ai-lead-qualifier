@@ -1,0 +1,122 @@
+{
+  "_note": "Output of Crewlane: Revenue Sends (TEST) for a fake won deal, from a test run on 2026-11-30. Fake person, simulated click IDs. Account IDs, record IDs, request IDs and hashes are replaced with placeholders.",
+  "output": {
+    "kind": "conversion",
+    "deal_id": "HUBSPOT-DEAL-ID",
+    "deal_name": "Rita Revenue - Crewlane demo (TEST)",
+    "amount": 18500,
+    "sends": [
+      {
+        "platform": "google",
+        "kind": "conversion",
+        "mode": "validate-only",
+        "response_code": 200,
+        "result": "accepted (validate-only, nothing recorded)",
+        "detail": "{\"requestId\":\"GOOGLE-REQUEST-ID\"}"
+      },
+      {
+        "platform": "meta",
+        "kind": "conversion",
+        "mode": "test event (YOUR-OFFLINE-TEST-EVENT-CODE)",
+        "response_code": 200,
+        "result": "test event received (1)",
+        "detail": "{\"events_received\":1,\"messages\":[],\"fbtrace_id\":\"META-TRACE-ID\"}"
+      },
+      {
+        "platform": "ga4",
+        "kind": "conversion",
+        "mode": "validation endpoint, then debug_mode",
+        "response_code": 204,
+        "result": "validated, then sent with debug_mode",
+        "detail": "{\"validationMessages\":[]}"
+      }
+    ],
+    "failed_platforms": [],
+    "payloads": {
+      "google": {
+        "destinations": [
+          {
+            "operatingAccount": {
+              "accountType": "GOOGLE_ADS",
+              "accountId": "YOUR-GOOGLE-ADS-ACCOUNT-ID"
+            },
+            "loginAccount": {
+              "accountType": "GOOGLE_ADS",
+              "accountId": "YOUR-GOOGLE-ADS-LOGIN-ACCOUNT-ID"
+            },
+            "productDestinationId": "YOUR-WON-DEAL-CONVERSION-ACTION-ID"
+          }
+        ],
+        "encoding": "HEX",
+        "validateOnly": true,
+        "consent": {
+          "adUserData": "CONSENT_GRANTED",
+          "adPersonalization": "CONSENT_GRANTED"
+        },
+        "events": [
+          {
+            "transactionId": "HUBSPOT-DEAL-ID",
+            "eventTimestamp": "2026-12-01T05:52:42.243Z",
+            "eventSource": "WEB",
+            "conversionValue": 18500,
+            "currency": "USD",
+            "userData": {
+              "userIdentifiers": [
+                {
+                  "emailAddress": "SHA256-OF-EMAIL"
+                },
+                {
+                  "phoneNumber": "SHA256-OF-PHONE-WITH-PLUS"
+                }
+              ]
+            },
+            "adIdentifiers": {
+              "gclid": "SIM-gclid-CREW6-0017"
+            }
+          }
+        ]
+      },
+      "meta": {
+        "data": [
+          {
+            "event_name": "Purchase",
+            "event_time": 1796104362,
+            "event_id": "HUBSPOT-DEAL-ID",
+            "action_source": "physical_store",
+            "user_data": {
+              "em": [
+                "SHA256-OF-EMAIL"
+              ],
+              "ph": [
+                "SHA256-OF-PHONE-DIGITS"
+              ],
+              "fbc": "fb.1.1795888800000.SIM-fbclid-CREW6-0017"
+            },
+            "custom_data": {
+              "value": 18500,
+              "currency": "USD",
+              "order_id": "HUBSPOT-DEAL-ID"
+            }
+          }
+        ],
+        "test_event_code": "YOUR-OFFLINE-TEST-EVENT-CODE"
+      },
+      "ga4": {
+        "client_id": "987654321.1700000000",
+        "timestamp_micros": 1796104362243000,
+        "events": [
+          {
+            "name": "close_convert_lead",
+            "params": {
+              "currency": "USD",
+              "value": 18500,
+              "transaction_id": "HUBSPOT-DEAL-ID",
+              "debug_mode": true,
+              "engagement_time_msec": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,1088 @@
+{
+  "name": "Crewlane: Qualified Lead Sends (TEST)",
+  "nodes": [
+    {
+      "id": "b8e20001-0000-4000-8000-000000000001",
+      "name": "When called by Lead Qualifier",
+      "notes": "Called by 'Crewlane: Lead Qualifier (TEST)' without waiting, the first time a contact scores Tier A or B on the normal path. The event ID everywhere is QL-<contact ID>.",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        180
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "contact_id",
+              "type": "string"
+            },
+            {
+              "name": "contact_name",
+              "type": "string"
+            },
+            {
+              "name": "tier",
+              "type": "string"
+            },
+            {
+              "name": "qualified_at",
+              "type": "string"
+            },
+            {
+              "name": "qualifier_run_id",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "gclid",
+              "type": "string"
+            },
+            {
+              "name": "gbraid",
+              "type": "string"
+            },
+            {
+              "name": "wbraid",
+              "type": "string"
+            },
+            {
+              "name": "fbclid",
+              "type": "string"
+            },
+            {
+              "name": "ga_client_id",
+              "type": "string"
+            },
+            {
+              "name": "consent",
+              "type": "string"
+            },
+            {
+              "name": "click_time",
+              "type": "string"
+            },
+            {
+              "name": "landing_page_url",
+              "type": "string"
+            },
+            {
+              "name": "user_agent",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000002",
+      "name": "Test destinations",
+      "notes": "All test destinations in one place. Google: 'Crewlane (TEST) - Qualified lead', import from clicks, Qualified lead goal, secondary, in a demo Google Ads account (validate-only). Meta: Crewlane (TEST) dataset with the Test Events code. GA4: Crewlane (TEST) property. Value is a made-up demo assumption: expected value = close rate x average deal ($12,000): Tier A 25% = 3000, Tier B 10% = 1200.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        304,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000000201",
+              "name": "google_operating_account",
+              "type": "string",
+              "value": "YOUR-GOOGLE-ADS-ACCOUNT-ID"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000202",
+              "name": "google_login_account",
+              "type": "string",
+              "value": "YOUR-GOOGLE-ADS-LOGIN-ACCOUNT-ID"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000203",
+              "name": "google_conversion_action",
+              "type": "string",
+              "value": "YOUR-QUALIFIED-LEAD-CONVERSION-ACTION-ID"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000204",
+              "name": "meta_dataset_id",
+              "type": "string",
+              "value": "YOUR-META-TEST-DATASET-ID"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000205",
+              "name": "meta_test_event_code",
+              "type": "string",
+              "value": "YOUR-WEBSITE-TEST-EVENT-CODE"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000206",
+              "name": "ga4_measurement_id",
+              "type": "string",
+              "value": "G-XXXXXXXXXX"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000207",
+              "name": "qualified_value",
+              "type": "number",
+              "value": "={{ $json.tier === 'A' ? 3000 : 1200 }}"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000208",
+              "name": "event_id",
+              "type": "string",
+              "value": "={{ 'QL-' + $json.contact_id }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000003",
+      "name": "Mark sending on contact",
+      "notes": "Why HTTP: same HubSpot API version as the qualifier. Report once: 'Qualified lead sent at' is written BEFORE anything is sent, and the qualifier skips any contact that has it, so a contact is never reported twice even if a run crashes halfway.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        760,
+        180
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $json.contact_id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: { ql_sent_at: Date.now(), ql_send_status: 'sending', ql_value: $json.qualified_value } }) }}",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken"
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000004",
+      "name": "Normalize email and phone",
+      "notes": "Email trimmed and lowercased. Phone digits only, 10-digit US numbers get country code 1. Google wants E.164 with +, Meta digits without +. Nothing here is written to HubSpot.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        984,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000000401",
+              "name": "emailNormalized",
+              "type": "string",
+              "value": "={{ String($('When called by Lead Qualifier').first().json.email ?? '').trim().toLowerCase() }}"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000402",
+              "name": "phoneDigits",
+              "type": "string",
+              "value": "={{ String($('When called by Lead Qualifier').first().json.phone ?? '').replace(/\\D/g, '').replace(/^(\\d{10})$/, '1$1') }}"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000403",
+              "name": "phoneE164",
+              "type": "string",
+              "value": "={{ String($('When called by Lead Qualifier').first().json.phone ?? '').replace(/\\D/g, '').replace(/^(\\d{10})$/, '1$1').replace(/^(\\d+)$/, '+$1') }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000005",
+      "name": "Hash email (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1208,
+        180
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.emailNormalized }}",
+        "dataPropertyName": "emailSha256",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000006",
+      "name": "Hash phone for Google (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1432,
+        180
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.phoneE164 }}",
+        "dataPropertyName": "phoneSha256Google",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000007",
+      "name": "Hash phone for Meta (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1656,
+        180
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.phoneDigits }}",
+        "dataPropertyName": "phoneSha256Meta",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000008",
+      "name": "Build qualified-lead payloads",
+      "notes": "Google Data Manager event to the Qualified lead action (validateOnly true). Meta custom event QualifiedLead with action_source website: the lead came from a website form, and Meta's CRM conversion-leads integration only supports Meta's own lead forms (checked 2026-12-06). Website events need event_source_url and client_user_agent, both captured by the form. GA4 qualify_lead (recommended lead event). Event ID QL-<contact ID>. GA4 gets no hashed data.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2036,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000000801",
+              "name": "google_body",
+              "type": "object",
+              "value": "={{ { destinations: [ { operatingAccount: { accountType: 'GOOGLE_ADS', accountId: $('Test destinations').first().json.google_operating_account }, loginAccount: { accountType: 'GOOGLE_ADS', accountId: $('Test destinations').first().json.google_login_account }, productDestinationId: $('Test destinations').first().json.google_conversion_action } ], encoding: 'HEX', validateOnly: true, consent: { adUserData: $('When called by Lead Qualifier').first().json.consent === 'granted' ? 'CONSENT_GRANTED' : 'CONSENT_DENIED', adPersonalization: $('When called by Lead Qualifier').first().json.consent === 'granted' ? 'CONSENT_GRANTED' : 'CONSENT_DENIED' }, events: [ Object.assign({ transactionId: $('Test destinations').first().json.event_id, eventTimestamp: DateTime.fromISO($('When called by Lead Qualifier').first().json.qualified_at).toUTC().toISO(), eventSource: 'WEB', conversionValue: $('Test destinations').first().json.qualified_value, currency: 'USD', userData: { userIdentifiers: [ $json.emailNormalized ? { emailAddress: $json.emailSha256 } : null, $json.phoneDigits ? { phoneNumber: $json.phoneSha256Google } : null ].filter(Boolean) } }, ($('When called by Lead Qualifier').first().json.gclid || $('When called by Lead Qualifier').first().json.gbraid || $('When called by Lead Qualifier').first().json.wbraid) ? { adIdentifiers: Object.fromEntries(['gclid', 'gbraid', 'wbraid'].filter(k => $('When called by Lead Qualifier').first().json[k]).map(k => [k, $('When called by Lead Qualifier').first().json[k]])) } : {}) ] } }}"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000802",
+              "name": "meta_body",
+              "type": "object",
+              "value": "={{ { data: [ { event_name: 'QualifiedLead', event_time: Math.floor(DateTime.fromISO($('When called by Lead Qualifier').first().json.qualified_at).toSeconds()), event_id: $('Test destinations').first().json.event_id, action_source: 'website', event_source_url: $('When called by Lead Qualifier').first().json.landing_page_url || '', user_data: Object.fromEntries([ ['em', $json.emailNormalized ? [$json.emailSha256] : null], ['ph', $json.phoneDigits ? [$json.phoneSha256Meta] : null], ['client_user_agent', $('When called by Lead Qualifier').first().json.user_agent || null], ['fbc', $('When called by Lead Qualifier').first().json.fbclid ? 'fb.1.' + DateTime.fromISO($('When called by Lead Qualifier').first().json.click_time || $('When called by Lead Qualifier').first().json.qualified_at).toMillis() + '.' + $('When called by Lead Qualifier').first().json.fbclid : null] ].filter(e => e[1])), custom_data: { value: $('Test destinations').first().json.qualified_value, currency: 'USD', lead_tier: $('When called by Lead Qualifier').first().json.tier } } ], test_event_code: $('Test destinations').first().json.meta_test_event_code } }}"
+            },
+            {
+              "id": "b8e20001-0000-4000-8000-000000000803",
+              "name": "ga4_body",
+              "type": "object",
+              "value": "={{ { client_id: $('When called by Lead Qualifier').first().json.ga_client_id || '', timestamp_micros: DateTime.fromISO($('When called by Lead Qualifier').first().json.qualified_at).toMillis() * 1000, events: [ { name: 'qualify_lead', params: { currency: 'USD', value: $('Test destinations').first().json.qualified_value, lead_tier: $('When called by Lead Qualifier').first().json.tier, debug_mode: true, engagement_time_msec: 1 } } ] } }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000009",
+      "name": "Consent granted?",
+      "notes": "Ad measurement consent from the form. Anything other than 'granted': build the sends, send nothing.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2260,
+        180
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000000909",
+              "leftValue": "={{ $('When called by Lead Qualifier').first().json.consent }}",
+              "rightValue": "granted",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000010",
+      "name": "Google Data Manager (validate only)",
+      "notes": "Why HTTP: n8n has no Data Manager node. validateOnly is forced to true here on top of the built body, so Google checks the event and records nothing. Never errors on a 4xx/5xx: the code and body are kept as the result so Meta and GA4 still run.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        2864,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://datamanager.googleapis.com/v1/events:ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ...$json.google_body, validateOnly: true }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api"
+      },
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "YOUR-GOOGLE-DATA-MANAGER-CREDENTIAL-ID",
+          "name": "Google Data Manager"
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000011",
+      "name": "Meta CAPI (Test Events)",
+      "notes": "Why HTTP: n8n's Facebook nodes don't cover the Conversions API. Crewlane (TEST) dataset only, always with the Test Events code.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        3088,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v27.0/' + $('Test destinations').first().json.meta_dataset_id + '/events' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build qualified-lead payloads').item.json.meta_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth"
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-META-CAPI-CREDENTIAL-ID",
+          "name": "Crewlane Meta CAPI token (TEST)"
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000012",
+      "name": "GA4 validation endpoint",
+      "notes": "Why HTTP: no n8n node for the GA4 Measurement Protocol. The validation server checks the event and records nothing.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        3312,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.google-analytics.com/debug/mp/collect",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build qualified-lead payloads').item.json.ga4_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "measurement_id",
+              "value": "={{ $('Test destinations').first().json.ga4_measurement_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-GA4-SECRET-CREDENTIAL-ID",
+          "name": "Crewlane GA4 Measurement Protocol secret (TEST)"
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000013",
+      "name": "GA4 event valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3536,
+        180
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000000913",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body?.validationMessages) && $json.body.validationMessages.length === 0 && !!$('When called by Lead Qualifier').first().json.ga_client_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000014",
+      "name": "GA4 send with debug_mode",
+      "notes": "Why HTTP: no n8n node for the GA4 Measurement Protocol. Real send to the Crewlane (TEST) property; debug_mode makes it show in DebugView.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        3760,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.google-analytics.com/mp/collect",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build qualified-lead payloads').item.json.ga4_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "measurement_id",
+              "value": "={{ $('Test destinations').first().json.ga4_measurement_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-GA4-SECRET-CREDENTIAL-ID",
+          "name": "Crewlane GA4 Measurement Protocol secret (TEST)"
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000015",
+      "name": "Summarize results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4140,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000001501",
+              "name": "sends",
+              "type": "array",
+              "value": "={{ [ { platform: 'google', kind: 'qualified_lead', mode: 'validate-only', response_code: $('Google Data Manager (validate only)').item.json.statusCode ?? 0, result: $('Google Data Manager (validate only)').item.json.statusCode === 200 ? 'accepted (validate-only, nothing recorded)' : 'failed', detail: JSON.stringify($('Google Data Manager (validate only)').item.json.body ?? $('Google Data Manager (validate only)').item.json.error ?? {}).slice(0, 900) }, { platform: 'meta', kind: 'qualified_lead', mode: 'test event (' + $('Test destinations').first().json.meta_test_event_code + ')', response_code: $('Meta CAPI (Test Events)').item.json.statusCode ?? 0, result: $('Meta CAPI (Test Events)').item.json.statusCode === 200 ? (JSON.stringify($('Meta CAPI (Test Events)').item.json.body?.messages ?? []).includes('will not appear') ? 'received (' + ($('Meta CAPI (Test Events)').item.json.body?.events_received ?? '?') + '), but not shown in Test Events' : 'test event received (' + ($('Meta CAPI (Test Events)').item.json.body?.events_received ?? '?') + ')') : 'failed', detail: JSON.stringify($('Meta CAPI (Test Events)').item.json.body ?? $('Meta CAPI (Test Events)').item.json.error ?? {}).slice(0, 900) }, { platform: 'ga4', kind: 'qualified_lead', mode: 'validation endpoint, then debug_mode', response_code: $('GA4 send with debug_mode').isExecuted ? ($('GA4 send with debug_mode').item.json.statusCode ?? 0) : ($('GA4 validation endpoint').item.json.statusCode ?? 0), result: !$('When called by Lead Qualifier').first().json.ga_client_id ? 'not sent, no GA4 client ID' : ($('GA4 send with debug_mode').isExecuted ? (String($('GA4 send with debug_mode').item.json.statusCode).startsWith('2') ? 'validated, then sent with debug_mode' : 'failed') : 'failed validation'), detail: JSON.stringify($('GA4 validation endpoint').item.json.body ?? $('GA4 validation endpoint').item.json.error ?? {}).slice(0, 900) } ] }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000016",
+      "name": "No consent: built, not sent",
+      "notes": "Consent unchecked: the three sends are built and nothing goes out.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2260,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000001601",
+              "name": "sends",
+              "type": "array",
+              "value": "={{ [ { platform: 'google', kind: 'qualified_lead', mode: 'validate-only', response_code: 0, result: 'not sent, no consent', detail: 'Consent on the contact: ' + ($('When called by Lead Qualifier').first().json.consent || 'blank') }, { platform: 'meta', kind: 'qualified_lead', mode: 'test event', response_code: 0, result: 'not sent, no consent', detail: 'Consent on the contact: ' + ($('When called by Lead Qualifier').first().json.consent || 'blank') }, { platform: 'ga4', kind: 'qualified_lead', mode: 'debug', response_code: 0, result: 'not sent, no consent', detail: 'Consent on the contact: ' + ($('When called by Lead Qualifier').first().json.consent || 'blank') } ] }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000017",
+      "name": "Save results on contact",
+      "notes": "Why HTTP: same HubSpot API version as the qualifier. Status (sent, no consent, failed: <platforms>) and one result line per platform on the contact. Safe to retry (an update).",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        4364,
+        380
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $('When called by Lead Qualifier').first().json.contact_id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: { ql_send_status: $json.sends.every(s => s.result === 'not sent, no consent') ? 'no consent' : ($json.sends.some(s => s.result === 'failed' || s.result === 'failed validation') ? 'failed: ' + $json.sends.filter(s => s.result === 'failed' || s.result === 'failed validation').map(s => s.platform).join(', ') : 'sent'), ql_google_result: $json.sends[0].result + ' (' + $json.sends[0].response_code + ')', ql_meta_result: $json.sends[1].result + ' (' + $json.sends[1].response_code + ')', ql_ga4_result: $json.sends[2].result + ' (' + $json.sends[2].response_code + ')' } }) }}",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken"
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000018",
+      "name": "One row per platform",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        4364,
+        180
+      ],
+      "parameters": {
+        "fieldToSplitOut": "sends",
+        "options": {}
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000019",
+      "name": "Log send",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4588,
+        180
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR-SEND-LOG-TABLE-ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deal_id": "",
+            "deal_name": "={{ $('When called by Lead Qualifier').first().json.contact_name + ' (qualified lead, Tier ' + $('When called by Lead Qualifier').first().json.tier + ')' }}",
+            "contact_id": "={{ $('When called by Lead Qualifier').first().json.contact_id }}",
+            "platform": "={{ $json.platform }}",
+            "kind": "={{ $json.kind }}",
+            "mode": "={{ $json.mode }}",
+            "result": "={{ $json.result }}",
+            "response_code": "={{ $json.response_code }}",
+            "detail": "={{ String($json.detail).slice(0, 900) }}",
+            "sent_at": "={{ $now.toUTC().toISO() }}",
+            "watcher_run_id": "={{ $('When called by Lead Qualifier').first().json.qualifier_run_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000020",
+      "name": "Platform failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4968,
+        180
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b8e20001-0000-4000-8000-000000000920",
+              "leftValue": "={{ $json.result === 'failed' || $json.result === 'failed validation' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8e20001-0000-4000-8000-000000000021",
+      "name": "Fail run so the error alert emails",
+      "notes": "Stops the run on purpose after everything is logged, so 'Crewlane: Error Alert (TEST)' emails the admin with the contact, platform and error.",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        5192,
+        180
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Qualified-lead send failed: ' + $json.platform + ' for contact ' + $json.contact_id + ' (' + $json.deal_name + '): ' + String($json.detail).slice(0, 300) }}"
+      }
+    },
+    {
+      "id": "1fedef58-0fd7-4ef7-829f-d2600b54ffd9",
+      "name": "Note 1 - Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 2,
+        "content": "## Receive the lead\nCalled by the Lead Qualifier in the background, once per contact. Test destinations holds the Google action, Meta dataset and GA4 property used for testing."
+      }
+    },
+    {
+      "id": "65d06382-1958-4fdb-8245-53646283b31a",
+      "name": "Note 2 - Claim and hash",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "width": 1156,
+        "height": 360,
+        "color": 4,
+        "content": "## Claim the contact, then hash\nWrites \"Qualified lead sent at\" on the contact before anything is sent, so a crash can't cause a second report. Email and phone are normalized and SHA-256 hashed inside the run only; hashes are never saved to HubSpot."
+      }
+    },
+    {
+      "id": "1b172bdb-ab7b-4437-8f7a-fa28d9ed2dd8",
+      "name": "Note 3 - Build",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1956,
+        0
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 560,
+        "color": 4,
+        "content": "## Build and check consent\nBuilds the Google, Meta and GA4 payloads with the tier's demo value. No consent: all three are built and kept, none is sent."
+      }
+    },
+    {
+      "id": "e559f4df-6da9-4ad5-97de-909aa8d3e881",
+      "name": "Note 4 - Send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2784,
+        0
+      ],
+      "parameters": {
+        "width": 1156,
+        "height": 360,
+        "color": 5,
+        "content": "## Send to Google, Meta and GA4\nGoogle Data Manager is validate-only (checked, nothing recorded). Meta gets a QualifiedLead website event with a Test Events code. GA4 qualify_lead is validated first, then sent with debug mode."
+      }
+    },
+    {
+      "id": "b3ec30af-285b-4f3c-b92f-25eb70c73a69",
+      "name": "Note 5 - Record",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4060,
+        0
+      ],
+      "parameters": {
+        "width": 708,
+        "height": 560,
+        "color": 5,
+        "content": "## Record the results\nStatus and one line per platform go on the contact, and one row per platform goes to revenue_send_log."
+      }
+    },
+    {
+      "id": "3f98dd6b-0368-4c70-a98d-ce7431496c4a",
+      "name": "Note 6 - Fail loudly",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4888,
+        0
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 3,
+        "content": "## Fail loudly\nIf any platform failed, the run stops on purpose after logging, so \"Crewlane: Error Alert (TEST)\" emails the admin."
+      }
+    },
+    {
+      "id": "9314a5e2-b6fe-4c90-9070-720ea6c884d2",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -1000
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 960,
+        "color": 1,
+        "content": "# Crewlane: Qualified Lead Sends (TEST)\nPortfolio test build. Tells Google, Meta and GA4 the same day that an ad click produced a qualified lead (Tier A or B), long before a deal closes. B2B deals take months, so ad platforms can't learn from closed revenue fast enough; this is the stage in between. Fake leads and simulated clicks only.\n**Limits:** Google is validate-only (checked, nothing recorded). Meta goes to a test dataset with a Test Events code. GA4 uses debug mode and needs the GA4 client ID from the form. Values are a made-up demo assumption ($3,000 Tier A, $1,200 Tier B).\n\n### How it works\n1. **Called by the Lead Qualifier** in the background, once per contact (the qualifier skips any contact with \"Qualified lead sent at\").\n2. **Claim:** writes \"Qualified lead sent at\" on the contact before sending, so a crash can't cause a second report.\n3. **Hash:** email and phone normalized and SHA-256 hashed inside the run only.\n4. **Send:** Google Data Manager (validate-only, Qualified lead conversion action), Meta custom event QualifiedLead (action source website), GA4 qualify_lead (validated first). No consent: built, not sent.\n5. **Record:** status and one line per platform on the contact, one row per platform in `revenue_send_log`. A failed platform stops the run on purpose so the error alert emails.\n\n### Systems and access\n- **HubSpot:** `HubSpot service key` (App Token).\n- **Google:** `Google Data Manager`, a demo Google Ads account, secondary \"Qualified lead\" action.\n- **Meta:** `Crewlane Meta CAPI token (TEST)`, dataset Crewlane (TEST), Website Test Events code.\n- **GA4:** `Crewlane GA4 Measurement Protocol secret (TEST)`, property Crewlane (TEST).\n\n### If it fails\nErrors go to \"Crewlane: Error Alert (TEST)\". A failed platform is not resent automatically: fix the cause, clear \"Qualified lead sent at\" on the contact, and send the lead again.\n\n### Changes\n- 2026-12-08: Grouped the canvas into 6 stage notes.\n- 2026-12-06: Built (qualified-lead add-on). Meta Test Events code set to the Website channel's code."
+      }
+    }
+  ],
+  "connections": {
+    "When called by Lead Qualifier": {
+      "main": [
+        [
+          {
+            "node": "Test destinations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test destinations": {
+      "main": [
+        [
+          {
+            "node": "Mark sending on contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark sending on contact": {
+      "main": [
+        [
+          {
+            "node": "Normalize email and phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize email and phone": {
+      "main": [
+        [
+          {
+            "node": "Hash email (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash email (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Hash phone for Google (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash phone for Google (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Hash phone for Meta (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash phone for Meta (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Build qualified-lead payloads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build qualified-lead payloads": {
+      "main": [
+        [
+          {
+            "node": "Consent granted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consent granted?": {
+      "main": [
+        [
+          {
+            "node": "Google Data Manager (validate only)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No consent: built, not sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Data Manager (validate only)": {
+      "main": [
+        [
+          {
+            "node": "Meta CAPI (Test Events)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta CAPI (Test Events)": {
+      "main": [
+        [
+          {
+            "node": "GA4 validation endpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 validation endpoint": {
+      "main": [
+        [
+          {
+            "node": "GA4 event valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 event valid?": {
+      "main": [
+        [
+          {
+            "node": "GA4 send with debug_mode",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 send with debug_mode": {
+      "main": [
+        [
+          {
+            "node": "Summarize results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize results": {
+      "main": [
+        [
+          {
+            "node": "Save results on contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One row per platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No consent: built, not sent": {
+      "main": [
+        [
+          {
+            "node": "Save results on contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One row per platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per platform": {
+      "main": [
+        [
+          {
+            "node": "Log send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log send": {
+      "main": [
+        [
+          {
+            "node": "Platform failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Platform failed?": {
+      "main": [
+        [
+          {
+            "node": "Fail run so the error alert emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "YOUR-ERROR-ALERT-WORKFLOW-ID",
+    "timezone": "America/Los_Angeles",
+    "executionOrder": "v1"
+  }
+}

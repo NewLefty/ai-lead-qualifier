@@ -1,0 +1,174 @@
+{
+  "name": "Crewlane: HubSpot deal field setup (TEST, one-time)",
+  "nodes": [
+    {
+      "id": "d5e1a001-0000-4000-8000-000000000001",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d5e1a001-0000-4000-8000-000000000002",
+      "name": "Create deal group Ad Attribution",
+      "notes": "Why HTTP: the HubSpot node has no property or property-group operations.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/deals/groups",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"name\": \"ad_attribution_test\", \"label\": \"Ad Attribution (TEST)\", \"displayOrder\": -1}"
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "d5e1a001-0000-4000-8000-000000000003",
+      "name": "Create deal fields",
+      "notes": "Why HTTP: the HubSpot node has no property or property-group operations.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/deals/batch/create",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"inputs\": [{\"name\": \"ad_gclid\", \"label\": \"Ad gclid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_gbraid\", \"label\": \"Ad gbraid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_wbraid\", \"label\": \"Ad wbraid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_fbclid\", \"label\": \"Ad fbclid\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_source\", \"label\": \"Ad utm_source\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_medium\", \"label\": \"Ad utm_medium\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_campaign\", \"label\": \"Ad utm_campaign\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_term\", \"label\": \"Ad utm_term\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_utm_content\", \"label\": \"Ad utm_content\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_landing_page_url\", \"label\": \"Ad landing page URL\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_ga_client_id\", \"label\": \"Ad GA4 client ID\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ad_user_agent\", \"label\": \"Ad browser user agent\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}, {\"name\": \"ad_click_time\", \"label\": \"Ad click time\", \"groupName\": \"ad_attribution_test\", \"type\": \"datetime\", \"fieldType\": \"date\"}, {\"name\": \"ad_measurement_consent\", \"label\": \"Ad measurement consent\", \"groupName\": \"ad_attribution_test\", \"type\": \"enumeration\", \"fieldType\": \"select\", \"options\": [{\"label\": \"granted\", \"value\": \"granted\", \"displayOrder\": 0}, {\"label\": \"denied\", \"value\": \"denied\", \"displayOrder\": 1}]}, {\"name\": \"ai_qualifier_run_id\", \"label\": \"Qualifier run ID\", \"groupName\": \"ad_attribution_test\", \"type\": \"string\", \"fieldType\": \"text\"}]}"
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "d5e1a001-0000-4000-8000-000000000004",
+      "name": "Read lead status field",
+      "notes": "Why HTTP: the HubSpot node has no property or property-group operations.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts/hs_lead_status",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "d5e1a001-0000-4000-8000-000000000005",
+      "name": "Add Nurture option",
+      "notes": "Why HTTP: the HubSpot node has no property or property-group operations.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts/hs_lead_status",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ options: $json.options.some(o => o.value === 'NURTURE') ? $json.options : $json.options.concat([{ label: 'Nurture', value: 'NURTURE', displayOrder: $json.options.length, hidden: false }]) }) }}"
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create deal group Ad Attribution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create deal group Ad Attribution": {
+      "main": [
+        [
+          {
+            "node": "Create deal fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create deal fields": {
+      "main": [
+        [
+          {
+            "node": "Read lead status field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read lead status field": {
+      "main": [
+        [
+          {
+            "node": "Add Nurture option",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "executionOrder": "v1"
+  }
+}

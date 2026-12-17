@@ -1,0 +1,1309 @@
+{
+  "name": "Crewlane: Revenue Sends (TEST)",
+  "nodes": [
+    {
+      "id": "a6c10001-0000-4000-8000-000000000001",
+      "name": "When called by Won Deal Watcher",
+      "notes": "Inputs from 'Crewlane: Won Deal Watcher (TEST)'. kind = conversion (deal just moved to Closed Won) or retraction (a deal already reported moved from Closed Won to Closed Lost). The deal ID is the transaction ID / event ID everywhere.",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        1340
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "deal_id",
+              "type": "string"
+            },
+            {
+              "name": "deal_name",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            },
+            {
+              "name": "currency",
+              "type": "string"
+            },
+            {
+              "name": "close_time",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "gclid",
+              "type": "string"
+            },
+            {
+              "name": "gbraid",
+              "type": "string"
+            },
+            {
+              "name": "wbraid",
+              "type": "string"
+            },
+            {
+              "name": "fbclid",
+              "type": "string"
+            },
+            {
+              "name": "ga_client_id",
+              "type": "string"
+            },
+            {
+              "name": "consent",
+              "type": "string"
+            },
+            {
+              "name": "click_time",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000002",
+      "name": "Test destinations",
+      "notes": "All test destinations in one place. Google: a demo Google Ads account under a manager account, import-from-clicks conversion action (validate-only, nothing recorded). Meta: the 'Crewlane (TEST)' dataset, Test Events code. GA4: the 'Crewlane (TEST)' property. Going live means changing only this node and the validateOnly override.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        1340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000021",
+              "name": "google_operating_account",
+              "type": "string",
+              "value": "YOUR-GOOGLE-ADS-ACCOUNT-ID"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000022",
+              "name": "google_login_account",
+              "type": "string",
+              "value": "YOUR-GOOGLE-ADS-LOGIN-ACCOUNT-ID"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000023",
+              "name": "google_conversion_action",
+              "type": "string",
+              "value": "YOUR-WON-DEAL-CONVERSION-ACTION-ID"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000024",
+              "name": "meta_dataset_id",
+              "type": "string",
+              "value": "YOUR-META-TEST-DATASET-ID"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000025",
+              "name": "meta_test_event_code",
+              "type": "string",
+              "value": "YOUR-OFFLINE-TEST-EVENT-CODE"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000026",
+              "name": "ga4_measurement_id",
+              "type": "string",
+              "value": "G-XXXXXXXXXX"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000003",
+      "name": "Normalize email and phone",
+      "notes": "Email trimmed and lowercased. Phone digits only, 10-digit US numbers get country code 1. Google wants E.164 with +, Meta wants digits without +. Nothing here is written to HubSpot.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        620,
+        1340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000031",
+              "name": "emailNormalized",
+              "type": "string",
+              "value": "={{ String($json.email ?? '').trim().toLowerCase() }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000032",
+              "name": "phoneDigits",
+              "type": "string",
+              "value": "={{ String($json.phone ?? '').replace(/\\D/g, '').replace(/^(\\d{10})$/, '1$1') }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000033",
+              "name": "phoneE164",
+              "type": "string",
+              "value": "={{ String($json.phone ?? '').replace(/\\D/g, '').replace(/^(\\d{10})$/, '1$1').replace(/^(\\d+)$/, '+$1') }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000004",
+      "name": "Hash email (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        844,
+        1340
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.emailNormalized }}",
+        "dataPropertyName": "emailSha256",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000005",
+      "name": "Hash phone for Google (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1068,
+        1340
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.phoneE164 }}",
+        "dataPropertyName": "phoneSha256Google",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000006",
+      "name": "Hash phone for Meta (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1292,
+        1340
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.phoneDigits }}",
+        "dataPropertyName": "phoneSha256Meta",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000007",
+      "name": "Conversion or retraction?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1516,
+        1340
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000071",
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "conversion",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000008",
+      "name": "Build conversion payloads",
+      "notes": "Google Data Manager event (validateOnly true), Meta Purchase event with the Test Events code, GA4 close_convert_lead with debug_mode. The deal ID is the transaction ID (Google, GA4) and event ID (Meta). Meta action_source is physical_store (an offline sale): Test Events only shows events whose source matches its Website or Offline channel, and system_generated matched neither (changed 2026-11-30). GA4 gets no hashed email or phone: it only accepts them when the property is linked to Google Ads with user-provided data on.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1840,
+        1340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000081",
+              "name": "google_body",
+              "type": "object",
+              "value": "={{ { destinations: [ { operatingAccount: { accountType: 'GOOGLE_ADS', accountId: $json.google_operating_account }, loginAccount: { accountType: 'GOOGLE_ADS', accountId: $json.google_login_account }, productDestinationId: $json.google_conversion_action } ], encoding: 'HEX', validateOnly: true, consent: { adUserData: $json.consent === 'granted' ? 'CONSENT_GRANTED' : 'CONSENT_DENIED', adPersonalization: $json.consent === 'granted' ? 'CONSENT_GRANTED' : 'CONSENT_DENIED' }, events: [ Object.assign({ transactionId: String($json.deal_id), eventTimestamp: DateTime.fromISO($json.close_time).toUTC().toISO(), eventSource: 'WEB', conversionValue: Number($json.amount || 0), currency: $json.currency || 'USD', userData: { userIdentifiers: [ $json.emailNormalized ? { emailAddress: $json.emailSha256 } : null, $json.phoneDigits ? { phoneNumber: $json.phoneSha256Google } : null ].filter(Boolean) } }, ($json.gclid || $json.gbraid || $json.wbraid) ? { adIdentifiers: Object.fromEntries(['gclid', 'gbraid', 'wbraid'].filter(k => $json[k]).map(k => [k, $json[k]])) } : {}) ] } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000082",
+              "name": "meta_body",
+              "type": "object",
+              "value": "={{ { data: [ { event_name: 'Purchase', event_time: Math.floor(DateTime.fromISO($json.close_time).toSeconds()), event_id: String($json.deal_id), action_source: 'physical_store', user_data: Object.fromEntries([ ['em', $json.emailNormalized ? [$json.emailSha256] : null], ['ph', $json.phoneDigits ? [$json.phoneSha256Meta] : null], ['fbc', $json.fbclid ? 'fb.1.' + DateTime.fromISO($json.click_time || $json.close_time).toMillis() + '.' + $json.fbclid : null] ].filter(e => e[1])), custom_data: { value: Number($json.amount || 0), currency: $json.currency || 'USD', order_id: String($json.deal_id) } } ], test_event_code: $json.meta_test_event_code } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000083",
+              "name": "ga4_body",
+              "type": "object",
+              "value": "={{ { client_id: $json.ga_client_id || '', timestamp_micros: DateTime.fromISO($json.close_time).toMillis() * 1000, events: [ { name: 'close_convert_lead', params: { currency: $json.currency || 'USD', value: Number($json.amount || 0), transaction_id: String($json.deal_id), debug_mode: true, engagement_time_msec: 1 } } ] } }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000009",
+      "name": "Consent granted?",
+      "notes": "Ad measurement consent from the form, copied onto the deal. Anything other than 'granted' means: build the sends, send nothing.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2064,
+        1340
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000091",
+              "leftValue": "={{ $json.consent }}",
+              "rightValue": "granted",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000010",
+      "name": "Google Data Manager (validate only)",
+      "notes": "Why HTTP: n8n has no Data Manager node. validateOnly is forced to true here on top of the built body, so Google checks the event and records nothing. Never errors on a 4xx/5xx: the code and body are kept as the result so Meta and GA4 still run.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        2840,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://datamanager.googleapis.com/v1/events:ingest",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ...$json.google_body, validateOnly: true }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "YOUR-GOOGLE-DATA-MANAGER-CREDENTIAL-ID",
+          "name": "Google Data Manager"
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000011",
+      "name": "Meta CAPI (Test Events)",
+      "notes": "Why HTTP: n8n's Facebook nodes don't cover the Conversions API. Sends to the Crewlane (TEST) dataset only, always with the Test Events code. Meta says test events still feed targeting and measurement, so this must never point at a real site's dataset. Token comes from the credential as the access_token query parameter.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        3064,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v27.0/' + $('Build conversion payloads').item.json.meta_dataset_id + '/events' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build conversion payloads').item.json.meta_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-META-CAPI-CREDENTIAL-ID",
+          "name": "Crewlane Meta CAPI token (TEST)"
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000012",
+      "name": "GA4 validation endpoint",
+      "notes": "Why HTTP: no n8n node for the GA4 Measurement Protocol. Google's validation server checks the event and records nothing. It doesn't check the API secret; DebugView covers that.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        3288,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.google-analytics.com/debug/mp/collect",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "measurement_id",
+              "value": "={{ $('Build conversion payloads').item.json.ga4_measurement_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build conversion payloads').item.json.ga4_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-GA4-SECRET-CREDENTIAL-ID",
+          "name": "Crewlane GA4 Measurement Protocol secret (TEST)"
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000013",
+      "name": "GA4 event valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3512,
+        1340
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000131",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body?.validationMessages) && $json.body.validationMessages.length === 0 && !!$('Build conversion payloads').item.json.ga_client_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000014",
+      "name": "GA4 send with debug_mode",
+      "notes": "Why HTTP: no n8n node for the GA4 Measurement Protocol. Real send to the Crewlane (TEST) property; debug_mode makes it show in DebugView. Google answers 2xx with no body even when it drops an event, so DebugView is the proof.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        3736,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.google-analytics.com/mp/collect",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "measurement_id",
+              "value": "={{ $('Build conversion payloads').item.json.ga4_measurement_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build conversion payloads').item.json.ga4_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-GA4-SECRET-CREDENTIAL-ID",
+          "name": "Crewlane GA4 Measurement Protocol secret (TEST)"
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000015",
+      "name": "Summarize conversion results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4060,
+        1340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000151",
+              "name": "kind",
+              "type": "string",
+              "value": "conversion"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000152",
+              "name": "deal_id",
+              "type": "string",
+              "value": "={{ $('When called by Won Deal Watcher').first().json.deal_id }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000153",
+              "name": "google",
+              "type": "object",
+              "value": "={{ { platform: 'google', kind: 'conversion', mode: 'validate-only', response_code: $('Google Data Manager (validate only)').item.json.statusCode ?? 0, result: $('Google Data Manager (validate only)').item.json.statusCode === 200 ? 'accepted (validate-only, nothing recorded)' : 'failed', detail: JSON.stringify($('Google Data Manager (validate only)').item.json.body ?? $('Google Data Manager (validate only)').item.json.error ?? {}).slice(0, 900) } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000154",
+              "name": "meta",
+              "type": "object",
+              "value": "={{ { platform: 'meta', kind: 'conversion', mode: 'test event (' + $('Build conversion payloads').item.json.meta_test_event_code + ')', response_code: $('Meta CAPI (Test Events)').item.json.statusCode ?? 0, result: $('Meta CAPI (Test Events)').item.json.statusCode === 200 ? (JSON.stringify($('Meta CAPI (Test Events)').item.json.body?.messages ?? []).includes('will not appear') ? 'received (' + ($('Meta CAPI (Test Events)').item.json.body?.events_received ?? '?') + '), but not shown in Test Events' : 'test event received (' + ($('Meta CAPI (Test Events)').item.json.body?.events_received ?? '?') + ')') : 'failed', detail: JSON.stringify($('Meta CAPI (Test Events)').item.json.body ?? $('Meta CAPI (Test Events)').item.json.error ?? {}).slice(0, 900) } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000155",
+              "name": "ga4",
+              "type": "object",
+              "value": "={{ { platform: 'ga4', kind: 'conversion', mode: 'validation endpoint, then debug_mode', response_code: $('GA4 send with debug_mode').isExecuted ? ($('GA4 send with debug_mode').item.json.statusCode ?? 0) : ($('GA4 validation endpoint').item.json.statusCode ?? 0), result: !$('Build conversion payloads').item.json.ga_client_id ? 'not sent, no GA4 client ID on the deal' : ($('GA4 send with debug_mode').isExecuted ? (String($('GA4 send with debug_mode').item.json.statusCode).startsWith('2') ? 'validated, then sent with debug_mode' : 'failed') : 'failed validation'), detail: JSON.stringify($('GA4 validation endpoint').item.json.body ?? $('GA4 validation endpoint').item.json.error ?? {}).slice(0, 900) } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000156",
+              "name": "payloads",
+              "type": "object",
+              "value": "={{ { google: $('Build conversion payloads').item.json.google_body, meta: $('Build conversion payloads').item.json.meta_body, ga4: $('Build conversion payloads').item.json.ga4_body } }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000016",
+      "name": "No consent: built, not sent",
+      "notes": "Consent unchecked: the three sends are built (kept in payloads for the record) and nothing goes out.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2064,
+        1540
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000161",
+              "name": "kind",
+              "type": "string",
+              "value": "conversion"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000162",
+              "name": "deal_id",
+              "type": "string",
+              "value": "={{ $json.deal_id }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000163",
+              "name": "google",
+              "type": "object",
+              "value": "={{ { platform: 'google', kind: 'conversion', mode: 'validate-only', response_code: 0, result: 'not sent, no consent', detail: 'Consent on the deal: ' + ($json.consent || 'blank') } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000164",
+              "name": "meta",
+              "type": "object",
+              "value": "={{ { platform: 'meta', kind: 'conversion', mode: 'test event', response_code: 0, result: 'not sent, no consent', detail: 'Consent on the deal: ' + ($json.consent || 'blank') } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000165",
+              "name": "ga4",
+              "type": "object",
+              "value": "={{ { platform: 'ga4', kind: 'conversion', mode: 'debug', response_code: 0, result: 'not sent, no consent', detail: 'Consent on the deal: ' + ($json.consent || 'blank') } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000166",
+              "name": "payloads",
+              "type": "object",
+              "value": "={{ { google: $json.google_body, meta: $json.meta_body, ga4: $json.ga4_body } }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000017",
+      "name": "Build retraction payloads",
+      "notes": "Won then lost. Google: the Data Manager API can't retract (checked 2026-11-23), so this builds the Google Ads API v26 RETRACTION and does not send it. Meta: no way to undo a sent event. GA4: close_unconvert_lead records the new status; it doesn't remove the earlier event.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1840,
+        1960
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000171",
+              "name": "google_retraction",
+              "type": "object",
+              "value": "={{ { status: 'built, not sent', method: 'POST', url: 'https://googleads.googleapis.com/v26/customers/' + $json.google_operating_account + ':uploadConversionAdjustments', body: { conversionAdjustments: [ { conversionAction: 'customers/' + $json.google_operating_account + '/conversionActions/' + $json.google_conversion_action, adjustmentType: 'RETRACTION', orderId: String($json.deal_id), adjustmentDateTime: $now.toFormat('yyyy-MM-dd HH:mm:ssZZ') } ], partialFailure: true, validateOnly: true } } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000172",
+              "name": "ga4_body",
+              "type": "object",
+              "value": "={{ { client_id: $json.ga_client_id || '', events: [ { name: 'close_unconvert_lead', params: { currency: $json.currency || 'USD', value: Number($json.amount || 0), unconvert_lead_reason: 'Deal moved from Closed Won to Closed Lost', transaction_id: String($json.deal_id), debug_mode: true, engagement_time_msec: 1 } } ] } }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000018",
+      "name": "GA4 validation endpoint (unconvert)",
+      "notes": "Why HTTP: no n8n node for the GA4 Measurement Protocol. Validation server first, records nothing.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        2064,
+        1960
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.google-analytics.com/debug/mp/collect",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "measurement_id",
+              "value": "={{ $('Build retraction payloads').item.json.ga4_measurement_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build retraction payloads').item.json.ga4_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-GA4-SECRET-CREDENTIAL-ID",
+          "name": "Crewlane GA4 Measurement Protocol secret (TEST)"
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000019",
+      "name": "GA4 unconvert valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2288,
+        1960
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000191",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body?.validationMessages) && $json.body.validationMessages.length === 0 && !!$('Build retraction payloads').item.json.ga_client_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000020",
+      "name": "GA4 send unconvert with debug_mode",
+      "notes": "Why HTTP: no n8n node for the GA4 Measurement Protocol. Real send of close_unconvert_lead with debug_mode so it shows in DebugView.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        2512,
+        1960
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.google-analytics.com/mp/collect",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "measurement_id",
+              "value": "={{ $('Build retraction payloads').item.json.ga4_measurement_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build retraction payloads').item.json.ga4_body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR-GA4-SECRET-CREDENTIAL-ID",
+          "name": "Crewlane GA4 Measurement Protocol secret (TEST)"
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000041",
+      "name": "Summarize retraction results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4060,
+        1540
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000411",
+              "name": "kind",
+              "type": "string",
+              "value": "retraction"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000412",
+              "name": "deal_id",
+              "type": "string",
+              "value": "={{ $('When called by Won Deal Watcher').first().json.deal_id }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000413",
+              "name": "google",
+              "type": "object",
+              "value": "={{ { platform: 'google', kind: 'retraction', mode: 'built only', response_code: 0, result: 'built, not sent', detail: 'Data Manager API has no retraction. Google Ads API v26 RETRACTION for orderId ' + $('Build retraction payloads').item.json.deal_id + ' built and not sent; whether it would match a Data Manager upload is not documented.' + ($('Build retraction payloads').item.json.wbraid ? ' This deal came from a wbraid click: Google adjustments do not work for wbraid conversions at all.' : '') } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000414",
+              "name": "meta",
+              "type": "object",
+              "value": "={{ { platform: 'meta', kind: 'retraction', mode: 'none', response_code: 0, result: 'no retraction possible', detail: 'Meta Conversions API has no documented way to delete or adjust a sent event.' } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000415",
+              "name": "ga4",
+              "type": "object",
+              "value": "={{ { platform: 'ga4', kind: 'retraction', mode: 'validation endpoint, then debug_mode', response_code: $('GA4 send unconvert with debug_mode').isExecuted ? ($('GA4 send unconvert with debug_mode').item.json.statusCode ?? 0) : ($('GA4 validation endpoint (unconvert)').item.json.statusCode ?? 0), result: !$('Build retraction payloads').item.json.ga_client_id ? 'not sent, no GA4 client ID on the deal' : ($('GA4 send unconvert with debug_mode').isExecuted ? (String($('GA4 send unconvert with debug_mode').item.json.statusCode).startsWith('2') ? 'close_unconvert_lead validated, then sent with debug_mode (earlier event stays)' : 'failed') : 'failed validation'), detail: JSON.stringify($('GA4 validation endpoint (unconvert)').item.json.body ?? $('GA4 validation endpoint (unconvert)').item.json.error ?? {}).slice(0, 900) } }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000416",
+              "name": "payloads",
+              "type": "object",
+              "value": "={{ { google_retraction: $('Build retraction payloads').item.json.google_retraction, ga4: $('Build retraction payloads').item.json.ga4_body } }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6c10001-0000-4000-8000-000000000042",
+      "name": "Return to watcher",
+      "notes": "The return contract: kind, deal_id, deal_name, amount, sends (one entry per platform: platform, kind, mode, result, response_code, detail), failed_platforms, payloads.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4284,
+        1340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6c10001-0000-4000-8000-000000000421",
+              "name": "kind",
+              "type": "string",
+              "value": "={{ $json.kind }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000422",
+              "name": "deal_id",
+              "type": "string",
+              "value": "={{ $json.deal_id }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000426",
+              "name": "deal_name",
+              "type": "string",
+              "value": "={{ $('When called by Won Deal Watcher').first().json.deal_name }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000427",
+              "name": "amount",
+              "type": "number",
+              "value": "={{ Number($('When called by Won Deal Watcher').first().json.amount || 0) }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000423",
+              "name": "sends",
+              "type": "array",
+              "value": "={{ [ $json.google, $json.meta, $json.ga4 ] }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000424",
+              "name": "failed_platforms",
+              "type": "array",
+              "value": "={{ [ $json.google, $json.meta, $json.ga4 ].filter(s => String(s.result).startsWith('failed')).map(s => s.platform) }}"
+            },
+            {
+              "id": "a6c10001-0000-4000-8000-000000000425",
+              "name": "payloads",
+              "type": "object",
+              "value": "={{ $json.payloads }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f8ede837-50ce-449d-8b60-d23ebabcd98a",
+      "name": "Note 1 - Inputs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 2,
+        "content": "## Inputs and test destinations\nThe deal from the watcher. Every destination ID and the Meta Test Events code are in 'Test destinations'."
+      }
+    },
+    {
+      "id": "06bf97a0-2d99-4834-b38a-cedf7f81d6e2",
+      "name": "Note 2 - Hash",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        1160
+      ],
+      "parameters": {
+        "width": 1156,
+        "height": 360,
+        "color": 4,
+        "content": "## Normalize and hash\nEmail and phone normalized, then SHA-256 hashed for Google (E.164 phone) and Meta (digits only). Then conversion or retraction."
+      }
+    },
+    {
+      "id": "f9e681a7-6e84-4c2e-a2dd-45b5279f70d3",
+      "name": "Note 3 - Build",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        1160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 560,
+        "color": 4,
+        "content": "## Build the conversion and check consent\nBuilds all three sends. Consent not granted: built, not sent."
+      }
+    },
+    {
+      "id": "0087d692-753d-464d-b2ee-b2350026389f",
+      "name": "Note 5 - Retraction",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        1780
+      ],
+      "parameters": {
+        "width": 932,
+        "height": 360,
+        "color": 5,
+        "content": "## Won, then lost: retraction\nGoogle retraction built, not sent. Meta: nothing to undo. GA4 close_unconvert_lead, validated first."
+      }
+    },
+    {
+      "id": "8e4254dd-a982-4e97-8f3b-aab26db9f67d",
+      "name": "Note 4 - Send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2760,
+        1160
+      ],
+      "parameters": {
+        "width": 1156,
+        "height": 360,
+        "color": 5,
+        "content": "## Send to Google, Meta and GA4\nGoogle validate-only, Meta with the Test Events code, GA4 validation endpoint then the real send with debug_mode. One failing never stops the others."
+      }
+    },
+    {
+      "id": "390769cf-ec4f-4abf-a79e-ff942a986e68",
+      "name": "Note 6 - Results",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3980,
+        1160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 560,
+        "color": 4,
+        "content": "## Results back to the watcher\nOne result per platform, the failed platforms and the built payloads go back to the watcher."
+      }
+    },
+    {
+      "id": "0477ccf2-1299-4386-8d89-4bfcb7fe99db",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        0
+      ],
+      "parameters": {
+        "width": 1180,
+        "height": 1100,
+        "color": 1,
+        "content": "# Crewlane: Revenue Sends (TEST)\nSends one deal's revenue to Google, Meta and GA4, or handles a won deal that later turned lost. Started only by \"Crewlane: Won Deal Watcher (TEST)\", once per deal. Test build: fake leads, simulated ad clicks, test destinations only.\n**Limits:** Google is validate-only (Google checks the event and records nothing). Meta events carry a Test Events code and go only to the Crewlane (TEST) dataset. GA4 sends with debug_mode and needs a GA4 client ID on the deal.\n\n### How it works\n1. **Inputs and test destinations:** the deal from the watcher; all destination IDs and the Test Events code sit in \"Test destinations\".\n2. **Normalize and hash:** email trimmed and lowercased, phone in E.164 (+1...) for Google and digits only for Meta, SHA-256 with the Crypto step. Hashes exist only in this run, never in HubSpot.\n3. **Build and check consent:** Google event (validateOnly forced on), Meta Purchase (action_source physical_store, deal ID as event_id), GA4 close_convert_lead. Consent not granted: built, not sent.\n4. **Send:** Google Data Manager, Meta Conversions API v27.0, GA4 validation endpoint first, then the real send.\n5. **Won, then lost:** Google Ads API v26 retraction built and NOT sent; Meta can't undo; GA4 close_unconvert_lead sent (the earlier event stays).\n6. **Results back to the watcher:** one result per platform, plus failed platforms and the built payloads.\n\n### Systems and access\n- Google: `Google Data Manager`, OAuth2 on your own Google Cloud project; a demo Google Ads account.\n- Meta: `Crewlane Meta CAPI token (TEST)`, a token scoped to the Crewlane (TEST) dataset only.\n- GA4: `Crewlane GA4 Measurement Protocol secret (TEST)`, the Crewlane (TEST) property.\n\n### If it fails\nA platform error never stops the others: each send keeps its status and body as that platform's result, and the watcher emails on any failed platform. A crash goes to \"Crewlane: Error Alert (TEST)\". Re-running resends: the watcher's claim is what prevents a second send.\n\n### Changes\n- 2026-11-30: canvas grouped into stage notes; overview rewritten.\n- 2026-11-30: test 23 ran with a temporary fake Meta dataset ID (and before that a fake Test Events code); both restored to the real values right after.\n- 2026-11-30: Meta action_source system_generated to physical_store so events show in Test Events (Offline channel); Meta result now says when Meta received an event but won't show it in Test Events.\n- 2026-11-30: first build (step 6): three sends, consent check, retraction path, return contract."
+      }
+    }
+  ],
+  "connections": {
+    "When called by Won Deal Watcher": {
+      "main": [
+        [
+          {
+            "node": "Test destinations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test destinations": {
+      "main": [
+        [
+          {
+            "node": "Normalize email and phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize email and phone": {
+      "main": [
+        [
+          {
+            "node": "Hash email (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash email (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Hash phone for Google (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash phone for Google (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Hash phone for Meta (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash phone for Meta (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Conversion or retraction?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversion or retraction?": {
+      "main": [
+        [
+          {
+            "node": "Build conversion payloads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build retraction payloads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build conversion payloads": {
+      "main": [
+        [
+          {
+            "node": "Consent granted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consent granted?": {
+      "main": [
+        [
+          {
+            "node": "Google Data Manager (validate only)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No consent: built, not sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Data Manager (validate only)": {
+      "main": [
+        [
+          {
+            "node": "Meta CAPI (Test Events)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta CAPI (Test Events)": {
+      "main": [
+        [
+          {
+            "node": "GA4 validation endpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 validation endpoint": {
+      "main": [
+        [
+          {
+            "node": "GA4 event valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 event valid?": {
+      "main": [
+        [
+          {
+            "node": "GA4 send with debug_mode",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize conversion results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 send with debug_mode": {
+      "main": [
+        [
+          {
+            "node": "Summarize conversion results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize conversion results": {
+      "main": [
+        [
+          {
+            "node": "Return to watcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No consent: built, not sent": {
+      "main": [
+        [
+          {
+            "node": "Return to watcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build retraction payloads": {
+      "main": [
+        [
+          {
+            "node": "GA4 validation endpoint (unconvert)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 validation endpoint (unconvert)": {
+      "main": [
+        [
+          {
+            "node": "GA4 unconvert valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 unconvert valid?": {
+      "main": [
+        [
+          {
+            "node": "GA4 send unconvert with debug_mode",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize retraction results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 send unconvert with debug_mode": {
+      "main": [
+        [
+          {
+            "node": "Summarize retraction results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize retraction results": {
+      "main": [
+        [
+          {
+            "node": "Return to watcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "YOUR-ERROR-ALERT-WORKFLOW-ID",
+    "timezone": "America/Los_Angeles",
+    "executionOrder": "v1"
+  }
+}

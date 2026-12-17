@@ -1,0 +1,99 @@
+{
+  "name": "Crewlane: HubSpot qualified-lead field setup (TEST, one-time)",
+  "nodes": [
+    {
+      "id": "c1f00001-0000-4000-8000-000000000001",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c1f00001-0000-4000-8000-000000000002",
+      "name": "Create contact group Qualified Lead Sends",
+      "notes": "Why HTTP: the HubSpot node has no property-group operation.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts/groups",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"name\": \"qualified_lead_sends_test\", \"label\": \"Qualified Lead Sends (TEST)\", \"displayOrder\": -1}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "c1f00001-0000-4000-8000-000000000003",
+      "name": "Create contact fields",
+      "notes": "Why HTTP: the HubSpot node has no batch property create.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts/batch/create",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"inputs\": [{\"name\": \"ql_sent_at\", \"label\": \"Qualified lead sent at\", \"groupName\": \"qualified_lead_sends_test\", \"type\": \"datetime\", \"fieldType\": \"date\"}, {\"name\": \"ql_send_status\", \"label\": \"Qualified lead send status\", \"groupName\": \"qualified_lead_sends_test\", \"type\": \"string\", \"fieldType\": \"text\"}, {\"name\": \"ql_value\", \"label\": \"Qualified lead value sent\", \"groupName\": \"qualified_lead_sends_test\", \"type\": \"number\", \"fieldType\": \"number\"}, {\"name\": \"ql_google_result\", \"label\": \"Qualified lead: Google result\", \"groupName\": \"qualified_lead_sends_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}, {\"name\": \"ql_meta_result\", \"label\": \"Qualified lead: Meta result\", \"groupName\": \"qualified_lead_sends_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}, {\"name\": \"ql_ga4_result\", \"label\": \"Qualified lead: GA4 result\", \"groupName\": \"qualified_lead_sends_test\", \"type\": \"string\", \"fieldType\": \"textarea\"}]}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create contact group Qualified Lead Sends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create contact group Qualified Lead Sends": {
+      "main": [
+        [
+          {
+            "node": "Create contact fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "executionOrder": "v1"
+  }
+}

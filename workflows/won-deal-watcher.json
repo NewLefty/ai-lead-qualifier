@@ -1,0 +1,1170 @@
+{
+  "name": "Crewlane: Won Deal Watcher (TEST)",
+  "nodes": [
+    {
+      "id": "b7d20001-0000-4000-8000-000000000001",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1340
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000002",
+      "name": "Watcher settings",
+      "notes": "Which sub-workflow does the sends, and where failure alerts go. Test 23 forced a Meta failure by temporarily putting a fake dataset ID in the sub-workflow's 'Test destinations' (restored right after).",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        1340
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7d20001-0000-4000-8000-000000000021",
+              "name": "revenue_sends_workflow_id",
+              "type": "string",
+              "value": "YOUR-REVENUE-SENDS-WORKFLOW-ID"
+            },
+            {
+              "id": "b7d20001-0000-4000-8000-000000000022",
+              "name": "alert_to",
+              "type": "string",
+              "value": "you@example.com"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000003",
+      "name": "Search won or lost deals",
+      "notes": "Why HTTP: the HubSpot node's deal search allows only 3 filter groups of 3 filters and no HAS_PROPERTY / NOT_HAS_PROPERTY. Three groups (OR): (1) Closed Won, never reported, entered Closed Won in the last 72 hours (GA4's backdating limit); (2) Closed Won, already reported, changed in the last 15 minutes (to log 'already sent'); (3) Closed Lost, was reported, not yet retracted, changed in the last 72 hours.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        448,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [ { filters: [ { propertyName: 'dealstage', operator: 'EQ', value: 'closedwon' }, { propertyName: 'rev_sent_at', operator: 'NOT_HAS_PROPERTY' }, { propertyName: 'hs_v2_date_entered_closedwon', operator: 'GTE', value: String($now.minus({ hours: 72 }).toMillis()) } ] }, { filters: [ { propertyName: 'dealstage', operator: 'EQ', value: 'closedwon' }, { propertyName: 'rev_sent_at', operator: 'HAS_PROPERTY' }, { propertyName: 'hs_lastmodifieddate', operator: 'GTE', value: String($now.minus({ minutes: 15 }).toMillis()) } ] }, { filters: [ { propertyName: 'dealstage', operator: 'EQ', value: 'closedlost' }, { propertyName: 'rev_sent_at', operator: 'HAS_PROPERTY' }, { propertyName: 'rev_retracted_at', operator: 'NOT_HAS_PROPERTY' }, { propertyName: 'hs_lastmodifieddate', operator: 'GTE', value: String($now.minus({ hours: 72 }).toMillis()) } ] } ], properties: [ 'dealname', 'dealstage', 'amount', 'deal_currency_code', 'closedate', 'hs_v2_date_entered_closedwon', 'hs_lastmodifieddate', 'ad_gclid', 'ad_gbraid', 'ad_wbraid', 'ad_fbclid', 'ad_ga_client_id', 'ad_measurement_consent', 'ad_click_time', 'rev_sent_at', 'rev_send_status', 'rev_retracted_at' ], limit: 100 }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000004",
+      "name": "One item per deal",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        672,
+        1340
+      ],
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000005",
+      "name": "What to do?",
+      "notes": "send: won and never reported. retract: lost after a send that went out (not a no-consent deal) and not yet retracted. already sent: won, already reported, and saved again more than 2 minutes after the report (so the watcher's own write doesn't count). Anything else is dropped.",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        1340
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "b7d20001-0000-4000-8000-000000000051",
+                    "leftValue": "={{ $json.properties.dealstage === 'closedwon' && !$json.properties.rev_sent_at }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "send"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "b7d20001-0000-4000-8000-000000000052",
+                    "leftValue": "={{ $json.properties.dealstage === 'closedlost' && !!$json.properties.rev_sent_at && !$json.properties.rev_retracted_at && $json.properties.rev_send_status !== 'no consent' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "retract"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "b7d20001-0000-4000-8000-000000000053",
+                    "leftValue": "={{ $json.properties.dealstage === 'closedwon' && !!$json.properties.rev_sent_at && (DateTime.fromISO($json.properties.hs_lastmodifieddate).toMillis() - DateTime.fromISO($json.properties.rev_sent_at).toMillis()) > 120000 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "already sent"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000006",
+      "name": "Claim deal for sending",
+      "notes": "Report once: 'Revenue sent at' is written BEFORE anything is sent, so a crash halfway can never cause a second send. The error workflow alerts if the run then fails.",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1220,
+        1340
+      ],
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "rev_sent_at",
+                "value": "={{ $now.toMillis() }}"
+              },
+              {
+                "property": "rev_send_status",
+                "value": "sending"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000007",
+      "name": "Claim deal for retraction",
+      "notes": "Retract once: 'Retraction handled at' is written before anything is sent.",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1220,
+        1540
+      ],
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "rev_retracted_at",
+                "value": "={{ $now.toMillis() }}"
+              },
+              {
+                "property": "rev_retraction_result",
+                "value": "in progress"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000008",
+      "name": "Find the deal's contact",
+      "notes": "Why HTTP: the HubSpot node has no association read. Email and phone live on the contact, not the deal.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1840,
+        1340
+      ],
+      "parameters": {
+        "url": "={{ 'https://api.hubapi.com/crm/v4/objects/deals/' + $('One item per deal').item.json.id + '/associations/contacts' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000009",
+      "name": "Get contact email and phone",
+      "notes": "Why HTTP: kept next to the association read as one plain call; a deal with no contact returns a 404 here and the sends go out with no email or phone (Google then relies on the click ID).",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        2064,
+        1340
+      ],
+      "parameters": {
+        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + ($json.results?.[0]?.toObjectId ?? 'none') + '?properties=email,phone' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000010",
+      "name": "Revenue Sends (TEST)",
+      "notes": "One sub-workflow run per deal. Hashing happens inside it, so hashes never touch HubSpot.",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2460,
+        1340
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Watcher settings').first().json.revenue_sends_workflow_id }}"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "kind": "={{ $('One item per deal').item.json.properties.dealstage === 'closedwon' ? 'conversion' : 'retraction' }}",
+            "deal_id": "={{ $('One item per deal').item.json.id }}",
+            "deal_name": "={{ $('One item per deal').item.json.properties.dealname }}",
+            "amount": "={{ Number($('One item per deal').item.json.properties.amount || 0) }}",
+            "currency": "={{ $('One item per deal').item.json.properties.deal_currency_code || 'USD' }}",
+            "close_time": "={{ $('One item per deal').item.json.properties.hs_v2_date_entered_closedwon || $('One item per deal').item.json.properties.closedate || $now.toUTC().toISO() }}",
+            "email": "={{ $json.properties?.email || '' }}",
+            "phone": "={{ $json.properties?.phone || '' }}",
+            "gclid": "={{ $('One item per deal').item.json.properties.ad_gclid || '' }}",
+            "gbraid": "={{ $('One item per deal').item.json.properties.ad_gbraid || '' }}",
+            "wbraid": "={{ $('One item per deal').item.json.properties.ad_wbraid || '' }}",
+            "fbclid": "={{ $('One item per deal').item.json.properties.ad_fbclid || '' }}",
+            "ga_client_id": "={{ $('One item per deal').item.json.properties.ad_ga_client_id || '' }}",
+            "consent": "={{ $('One item per deal').item.json.properties.ad_measurement_consent || '' }}",
+            "click_time": "={{ $('One item per deal').item.json.properties.ad_click_time || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "deal_id",
+              "displayName": "deal_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "deal_name",
+              "displayName": "deal_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "close_time",
+              "displayName": "close_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "gclid",
+              "displayName": "gclid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "gbraid",
+              "displayName": "gbraid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "wbraid",
+              "displayName": "wbraid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "fbclid",
+              "displayName": "fbclid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ga_client_id",
+              "displayName": "ga_client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "consent",
+              "displayName": "consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "click_time",
+              "displayName": "click_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000011",
+      "name": "Conversion or retraction?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        1340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b7d20001-0000-4000-8000-000000000111",
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "conversion",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000012",
+      "name": "Save send results on deal",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3304,
+        1340
+      ],
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.deal_id }}"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "rev_send_status",
+                "value": "={{ $json.failed_platforms.length ? 'failed: ' + $json.failed_platforms.join(', ') : ($json.sends[0].result === 'not sent, no consent' ? 'no consent' : 'sent') }}"
+              },
+              {
+                "property": "rev_sent_value",
+                "value": "={{ $json.amount }}"
+              },
+              {
+                "property": "rev_google_result",
+                "value": "={{ $json.sends[0].result + ' | HTTP ' + $json.sends[0].response_code + ' | ' + String($json.sends[0].detail).slice(0, 400) }}"
+              },
+              {
+                "property": "rev_meta_result",
+                "value": "={{ $json.sends[1].result + ' | HTTP ' + $json.sends[1].response_code + ' | ' + String($json.sends[1].detail).slice(0, 400) }}"
+              },
+              {
+                "property": "rev_ga4_result",
+                "value": "={{ $json.sends[2].result + ' | HTTP ' + $json.sends[2].response_code + ' | ' + String($json.sends[2].detail).slice(0, 400) }}"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000013",
+      "name": "Save retraction result on deal",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3304,
+        1540
+      ],
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.deal_id }}"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "rev_retraction_result",
+                "value": "={{ $json.sends.map(s => s.platform + ': ' + s.result).join('\\n') }}"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR-HUBSPOT-CREDENTIAL-ID",
+          "name": "HubSpot service key"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000014",
+      "name": "One row per send",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        1960
+      ],
+      "parameters": {
+        "fieldToSplitOut": "sends",
+        "include": "selectedOtherFields",
+        "fieldsToInclude": "deal_id, deal_name",
+        "options": {}
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000015",
+      "name": "Log send",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3304,
+        1960
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR-SEND-LOG-TABLE-ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deal_id": "={{ $json.deal_id }}",
+            "deal_name": "={{ $json.deal_name }}",
+            "platform": "={{ $json.sends.platform }}",
+            "kind": "={{ $json.sends.kind }}",
+            "mode": "={{ $json.sends.mode }}",
+            "result": "={{ $json.sends.result }}",
+            "response_code": "={{ $json.sends.response_code }}",
+            "detail": "={{ String($json.sends.detail).slice(0, 900) }}",
+            "sent_at": "={{ $now.toUTC().toISO() }}",
+            "watcher_run_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000016",
+      "name": "Any send failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        2380
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b7d20001-0000-4000-8000-000000000161",
+              "leftValue": "={{ $json.failed_platforms }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000017",
+      "name": "Email: send failed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3304,
+        2380
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Watcher settings').first().json.alert_to }}",
+        "subject": "={{ '[Crewlane TEST] Revenue send failed: ' + $json.failed_platforms.join(', ') + ' for ' + $json.deal_name }}",
+        "emailType": "text",
+        "message": "={{ 'Deal: ' + $json.deal_name + ' (HubSpot deal ' + $json.deal_id + ')\\nKind: ' + $json.kind + '\\nFailed: ' + $json.failed_platforms.join(', ') + '\\n\\n' + $json.sends.map(s => s.platform + ': ' + s.result + ' (HTTP ' + s.response_code + ')\\n' + String(s.detail).slice(0, 600)).join('\\n\\n') + '\\n\\nThe other platforms were unaffected. The deal is marked as reported, so this will not resend on its own: fix the cause, then clear \"Revenue sent at\" on the deal to resend.\\nWatcher run: ' + $execution.id + '\\nTest build only (fake leads, test destinations).' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR-GMAIL-CREDENTIAL-ID",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000018",
+      "name": "Skip changes already logged",
+      "notes": "The search window overlaps three polls, so the same save would be seen up to three times. Each deal change (ID plus last-modified time) is logged once.",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1760
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.id + '|' + $json.properties.hs_lastmodifieddate }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b7d20001-0000-4000-8000-000000000019",
+      "name": "Log already sent",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        1760
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR-SEND-LOG-TABLE-ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deal_id": "={{ $json.id }}",
+            "deal_name": "={{ $json.properties.dealname }}",
+            "platform": "all",
+            "kind": "conversion",
+            "mode": "skipped",
+            "result": "already sent, skipped",
+            "response_code": 0,
+            "detail": "={{ 'Deal saved again at ' + $json.properties.hs_lastmodifieddate + '; revenue was already sent at ' + $json.properties.rev_sent_at + ' (' + ($json.properties.rev_send_status || '') + '). Nothing sent.' }}",
+            "sent_at": "={{ $now.toUTC().toISO() }}",
+            "watcher_run_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bde254c9-c8be-4fb6-8db6-6abde098b3b9",
+      "name": "Note 1 - Find deals",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1160
+      ],
+      "parameters": {
+        "width": 1156,
+        "height": 360,
+        "color": 2,
+        "content": "## Find won and lost deals\nOne HubSpot search for deals that are won and never reported, won and saved again in the last 15 minutes, or lost after being reported. Each deal is routed to send, retract or already sent."
+      }
+    },
+    {
+      "id": "40855268-8a91-4cc2-b8e0-f8511c06894d",
+      "name": "Note 8 - Already sent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1580
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 4,
+        "content": "## Already sent: log once\nA won deal saved again more than 2 minutes after its report. Logged once as 'already sent, skipped'; nothing is sent."
+      }
+    },
+    {
+      "id": "2dd0ec9d-2f16-4ffb-a83f-5148b8344ba4",
+      "name": "Note 2 - Claim",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        1160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 560,
+        "color": 5,
+        "content": "## Claim the deal (report once)\nWrites 'Revenue sent at' (or 'Retraction handled at') on the deal before anything is sent."
+      }
+    },
+    {
+      "id": "dc05167a-61f8-4dc2-89d5-5f0d0fe3fd6c",
+      "name": "Note 3 - Contact",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        1160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 6,
+        "content": "## Get email and phone\nEmail and phone live on the deal's contact, not the deal."
+      }
+    },
+    {
+      "id": "cfda964d-f045-47af-b7e8-f48908a7a679",
+      "name": "Note 4 - Send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        1160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 5,
+        "content": "## Send revenue\nOne run of 'Crewlane: Revenue Sends (TEST)' per deal. Hashing happens inside it."
+      }
+    },
+    {
+      "id": "390363b8-cf1b-44d3-a4e0-4fce15faad8e",
+      "name": "Note 5 - Save",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3000,
+        1160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 560,
+        "color": 5,
+        "content": "## Save results on the deal\nStatus (sent, no consent, or failed: platform) and one result line per platform, or the retraction summary."
+      }
+    },
+    {
+      "id": "c63f4ca6-bcc7-4917-81bc-67b32f0837b1",
+      "name": "Note 6 - Log",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3000,
+        1780
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 5,
+        "content": "## Log each send\nOne row per platform in the revenue_send_log Data Table."
+      }
+    },
+    {
+      "id": "1d1fcbab-3399-4ad1-ad9f-587749e00ae7",
+      "name": "Note 7 - Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3000,
+        2200
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 3,
+        "content": "## Alert on failure\nEmails the admin only when a platform failed, naming the deal, the platform and the error."
+      }
+    },
+    {
+      "id": "410b7773-8dde-4785-92fa-7e2628d7adef",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        0
+      ],
+      "parameters": {
+        "width": 1180,
+        "height": 1100,
+        "color": 1,
+        "content": "# Crewlane: Won Deal Watcher (TEST)\nLooks for HubSpot deals that moved to Closed Won, or from Closed Won to Closed Lost, and reports each one once to Google, Meta and GA4 through \"Crewlane: Revenue Sends (TEST)\". Runs on a schedule: once a day since 2026-11-30 (n8n's default daily time, midnight Pacific); it was every 5 minutes during testing. Test build on a HubSpot developer test account with fake leads and simulated ad clicks.\n**Limits:** wins older than 72 hours are skipped on purpose (GA4 and Meta reject old events). A deal whose stage changes twice between runs is seen only in its latest stage. HubSpot webhooks need a CLI-built app, so this polls instead (decided 2026-11-22).\n\n### How it works\n1. **Find won and lost deals:** one HubSpot search, then each deal is routed: send, retract, or already sent.\n2. **Claim the deal:** \"Revenue sent at\" (or \"Retraction handled at\") is written BEFORE sending, so a deal can't be reported twice.\n3. **Get email and phone** from the deal's contact.\n4. **Send revenue** through the sub-workflow (it hashes and sends).\n5. **Save results on the deal,** **log each send** in `revenue_send_log`, and **alert on failure** by email.\n6. **Already sent:** a won deal saved again gets one \"already sent, skipped\" row.\n\n### Systems and access\n- HubSpot: credential `HubSpot service key`, a HubSpot developer test account.\n- Email: `Gmail` (OAuth2), sending to the address in \"Watcher settings\".\n- Log: n8n Data Table `revenue_send_log`.\n\n### If it fails\nA failed platform sends an email naming the deal, platform and error; the deal shows `failed: <platform>` and is NOT resent automatically (clear \"Revenue sent at\" on the deal to resend). A crash anywhere goes to \"Crewlane: Error Alert (TEST)\", which emails the admin. Safe to re-run: claimed deals are skipped.\n\n### Changes\n- 2026-11-30: canvas grouped into stage notes; overview rewritten.\n- 2026-11-30: schedule changed from every 5 minutes to once a day.\n- 2026-11-30: tests 17 to 23 passed; workflow activated.\n- 2026-11-30: claim steps write epoch milliseconds (the HubSpot node rejects ISO dates); send log reads each send from the split item's `sends` field.\n- 2026-11-30: first build (step 6): polling search, report-once claim, consent, retraction, send log, failure email."
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Watcher settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watcher settings": {
+      "main": [
+        [
+          {
+            "node": "Search won or lost deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search won or lost deals": {
+      "main": [
+        [
+          {
+            "node": "One item per deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per deal": {
+      "main": [
+        [
+          {
+            "node": "What to do?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What to do?": {
+      "main": [
+        [
+          {
+            "node": "Claim deal for sending",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claim deal for retraction",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip changes already logged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim deal for sending": {
+      "main": [
+        [
+          {
+            "node": "Find the deal's contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim deal for retraction": {
+      "main": [
+        [
+          {
+            "node": "Find the deal's contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the deal's contact": {
+      "main": [
+        [
+          {
+            "node": "Get contact email and phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get contact email and phone": {
+      "main": [
+        [
+          {
+            "node": "Revenue Sends (TEST)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revenue Sends (TEST)": {
+      "main": [
+        [
+          {
+            "node": "Conversion or retraction?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One row per send",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Any send failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversion or retraction?": {
+      "main": [
+        [
+          {
+            "node": "Save send results on deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save retraction result on deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per send": {
+      "main": [
+        [
+          {
+            "node": "Log send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any send failed?": {
+      "main": [
+        [
+          {
+            "node": "Email: send failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip changes already logged": {
+      "main": [
+        [
+          {
+            "node": "Log already sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "YOUR-ERROR-ALERT-WORKFLOW-ID",
+    "timezone": "America/Los_Angeles",
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
