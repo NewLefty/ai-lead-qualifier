@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Crewlane Demo Request (TEST)</title>
+<title>Talk to Crewlane</title>
 <style>
   :root { --ink:#1d2433; --muted:#5b6475; --line:#d9dee7; --bg:#f6f7fb; --card:#fff; --accent:#1f6feb; --warn:#8a5a00; --warnbg:#fff4d6; }
   * { box-sizing: border-box; }
@@ -33,8 +33,8 @@
 </head>
 <body>
 <main>
-  <div class="banner"><strong>Test build.</strong> Crewlane is a made-up company. Use fake details only. Leads go to a HubSpot developer test account through n8n.</div>
-  <h1>Book a Crewlane demo</h1>
+  <div class="banner">Crewlane is a made-up company. Use made-up details only. Leads go to a HubSpot developer account through n8n.</div>
+  <h1>Talk to Crewlane</h1>
   <p class="lede">Scheduling and dispatch for home service teams.</p>
 
   <form id="lead">
@@ -72,16 +72,16 @@
     <textarea id="message" name="message"></textarea>
     <label class="check"><input type="checkbox" name="consent" value="granted"> It's OK to use my details to measure which ads brought me here.</label>
     <div class="hp" aria-hidden="true"><label for="hp">Leave this empty</label><input id="hp" name="hp" tabindex="-1" autocomplete="off"></div>
-    <button type="submit" id="send">Request a demo</button>
+    <button type="submit" id="send">Send request</button>
     <div id="status" role="status"></div>
   </form>
 
   <div class="panel">
-    <h2>Simulated ad clicks (test links)</h2>
+    <h2>Simulated ad clicks</h2>
     <p>Each link reloads this page with made-up click IDs, the way an ad click would. Then fill in the form.</p>
-    <a href="?gclid=TEST-GCLID-0002&utm_source=google&utm_medium=cpc&utm_campaign=crewlane-demo-test">Google search ad (gclid)</a>
-    <a href="?wbraid=TEST-WBRAID-0001&utm_source=google&utm_medium=cpc&utm_campaign=crewlane-demo-test">Google ad on an iPhone (wbraid)</a>
-    <a href="?fbclid=TEST-FBCLID-0002&utm_source=facebook&utm_medium=paid_social&utm_campaign=crewlane-demo-test">Facebook ad (fbclid)</a>
+    <a href="?gclid=SIM-GCLID-0002&utm_source=google&utm_medium=cpc&utm_campaign=crewlane-search">Google search ad (gclid)</a>
+    <a href="?wbraid=SIM-WBRAID-0001&utm_source=google&utm_medium=cpc&utm_campaign=crewlane-search">Google ad on an iPhone (wbraid)</a>
+    <a href="?fbclid=SIM-FBCLID-0002&utm_source=facebook&utm_medium=paid_social&utm_campaign=crewlane-search">Facebook ad (fbclid)</a>
     <a href="?">No ad click</a>
     <p>Captured on this visit: <code id="captured">none</code></p>
   </div>
@@ -136,7 +136,7 @@
       headers: { "Content-Type": "application/json", "X-Crewlane-Key": cfg.webhookKey },
       body: JSON.stringify(data)
     }).then(function (r) {
-      status.textContent = r.ok ? "Thanks. Request received (test build)." : "The server refused the request (status " + r.status + ").";
+      status.textContent = r.ok ? "Thanks. Request received." : "The server refused the request (status " + r.status + ").";
       if (r.ok && window.gtag) gtag("event", "generate_lead", { currency: "USD", value: 0, lead_source: "crewlane_test_form", debug_mode: true });
       if (r.ok) form.reset();
     }).catch(function () {

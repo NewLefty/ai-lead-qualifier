@@ -1,14 +1,14 @@
 # AI lead qualifier with a revenue loop
 
-**Portfolio test build, not production.** Fake leads, a HubSpot developer test account and simulated ad clicks.
+**Portfolio build, not production.** Made-up leads, a HubSpot developer account and simulated ad clicks.
 
-A demo request comes in from a web form. n8n checks it, has an AI model score how well the lead fits, puts it in HubSpot with its ad click data, and routes it to the right rep with a deal, a call task and an alert. When a lead qualifies or a deal is won, it reports that back to Google, Meta and GA4 in their test modes.
+A sales request comes in from a web form. n8n checks it, has an AI model score how well the lead fits, puts it in HubSpot with its ad click data, and routes it to the right rep with a deal, a call task and an alert. When a lead qualifies or a deal is won, it reports that back to Google, Meta and GA4, in modes that keep the events out of real ad data.
 
-Why a business would care: reps can call good leads within minutes, and in a live setup the ad platforms could learn which clicks turn into customers, not just form fills. "Crewlane", the company in the demo, is made up.
+Why a business would care: reps can call good leads within minutes, and in a live setup the ad platforms could learn which clicks turn into customers, not just form fills. "Crewlane", the company with the form, is made up.
 
-![Meta Events Manager showing a QualifiedLead test event received from the server with value 3000 USD, lead tier A and hashed email and phone](docs/images/meta-test-events-qualified-lead.jpg)
+![Meta Events Manager showing a QualifiedLead event received from the server with value 3000 USD, lead tier A and hashed email and phone](docs/images/meta-test-events-qualified-lead.jpg)
 
-*A Tier A test lead arriving in Meta's Test Events tab on 2026-12-06. Record IDs are covered.*
+*A Tier A lead arriving in Meta Events Manager on 2026-12-06. Record IDs are covered.*
 
 ## What it shows
 
@@ -63,9 +63,9 @@ flowchart TD
 
 | Part | What actually happened |
 |---|---|
-| HubSpot | Real API calls to a developer test account. Fake people, fake deals |
+| HubSpot | Real API calls to a developer account. Fake people, fake deals |
 | AI scoring | Real model calls, about $0.0006 per lead when a website is read |
-| Ad clicks | Made up (`TEST-GCLID-...`). No ad spend |
+| Ad clicks | Made up (`SIM-GCLID-...`). No ad spend |
 | Google | **Validate-only.** Google's live API checked each event and recorded nothing. This doesn't prove a real upload would match a click |
 | Meta | Real events sent with a **Test Events code to a separate test dataset**. Meta still processes test events, so they are kept away from any real dataset |
 | GA4 | Checked by Google's validation endpoint, then sent to a test property in **debug mode** and seen in DebugView |
@@ -116,7 +116,7 @@ This repo also has 15 offline checks, written for this public copy, that run the
 | [workflows/won-deal-watcher.json](workflows/won-deal-watcher.json), [revenue-sends.json](workflows/revenue-sends.json) | Finds won and lost deals, then reports them |
 | [workflows/error-alert.json](workflows/error-alert.json) | Emails on any failed run |
 | [workflows/setup/](workflows/setup) | One-time workflows that create the HubSpot fields |
-| [test-page/](test-page) | The [demo form](docs/images/test-form.jpg) with simulated ad-click links |
+| [test-page/](test-page) | The [lead form](docs/images/test-form.jpg) with simulated ad-click links |
 | [samples/](samples) | One AI answer and one set of ad platform payloads from test runs |
 | [tests/](tests) | Offline checks on the workflow files |
 | [docs/design-decisions.md](docs/design-decisions.md) | Why it's built this way, with dated platform facts |
